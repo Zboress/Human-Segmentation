@@ -1,0 +1,424 @@
+/* ============================================================
+   AETHER — cinematic hero
+   Layering: video (0) < canvas (1) < atmosphere (2) < ui (3) < veil (4)
+   All motion values on .act elements are driven from JS via
+   custom properties (--o opacity, --y translate) so DOM and WebGL
+   share one damped timeline.
+   ============================================================ */
+
+:root {
+  --ink: #eef2f8;
+  --ink-dim: rgba(238, 242, 248, 0.42);
+  --ink-faint: rgba(238, 242, 248, 0.16);
+  --accent: #9db8ff;
+  --bg: #04060c;
+  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: auto; /* the damper provides the smoothing */
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 300;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: rgba(157, 184, 255, 0.25); }
+
+/* ------------------------------------------------ layers */
+
+.source-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  opacity: 0;               /* texture source only */
+  pointer-events: none;
+}
+
+/* no-WebGL fallback: promote the raw video to the visual layer */
+body.no-webgl .source-video { opacity: 1; }
+body.no-webgl .stage { display: none; }
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: block;
+}
+
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(4, 6, 12, 0.55), transparent 18%),
+    linear-gradient(to top, rgba(4, 6, 12, 0.65), transparent 22%);
+}
+.atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 18vmax rgba(2, 3, 8, 0.55);
+}
+
+.ui {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;     /* re-enabled per interactive element */
+}
+.ui a, .ui button { pointer-events: auto; }
+
+/* ------------------------------------------------ scroll track */
+
+.scroll-track { position: relative; z-index: -1; visibility: hidden; }
+.scroll-track section { height: 125vh; }
+
+/* ------------------------------------------------ typography atoms */
+
+.micro {
+  font-family: var(--font-display);
+  font-size: 0.625rem;
+  font-weight: 400;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.micro--dim { color: var(--ink-dim); }
+
+.overline {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-family: var(--font-display);
+  font-size: 0.625rem;
+  font-weight: 400;
+  letter-spacing: 0.42em;
+  color: var(--ink-dim);
+}
+.overline__line {
+  display: inline-block;
+  width: 2.5rem;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--accent));
+}
+
+/* ------------------------------------------------ chrome */
+
+.chrome--top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(1.5rem, 3.5vw, 3rem) clamp(1.5rem, 4vw, 4rem);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.38em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.wordmark__dot { color: var(--accent); }
+
+.chrome__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: center;
+  text-align: center;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.menu span {
+  display: block;
+  height: 1px;
+  background: var(--ink);
+  transition: width 0.6s var(--ease-cinematic);
+}
+.menu span:nth-child(1) { width: 1.75rem; }
+.menu span:nth-child(2) { width: 1.1rem; }
+.menu:hover span { width: 1.75rem; }
+
+/* ------------------------------------------------ rails */
+
+.rail {
+  position: absolute;
+  left: clamp(1.5rem, 4vw, 4rem);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-cinematic);
+}
+body.ready .rail { opacity: 1; transition-delay: 1.6s; }
+
+.rail--right {
+  left: auto;
+  right: clamp(1.5rem, 4vw, 4rem);
+  gap: 0.9rem;
+}
+.rail--right .micro { writing-mode: vertical-rl; letter-spacing: 0.28em; }
+
+.rail__stage {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.28em;
+  transition: opacity 0.5s ease;
+}
+.rail__track {
+  width: 1px;
+  height: clamp(6rem, 18vh, 11rem);
+  background: var(--ink-faint);
+  position: relative;
+  overflow: hidden;
+}
+.rail__fill {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to bottom, var(--accent), rgba(157, 184, 255, 0.35));
+  transform-origin: top;
+  transform: scaleY(0);
+}
+.rail__pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+}
+
+/* ------------------------------------------------ acts (JS-driven) */
+
+.act {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 1.5rem;
+  opacity: var(--o, 0);
+  transform: translateY(var(--y, 0px));
+  will-change: opacity, transform;
+}
+.act--headline { --o: 1; }
+
+.headline {
+  margin-top: 1.75rem;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(2.6rem, 7.2vw, 6.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+}
+.headline__row { display: block; }
+.headline__row--accent {
+  background: linear-gradient(105deg, var(--ink) 30%, var(--accent) 75%, #6d8dff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtext {
+  margin-top: 2.25rem;
+  font-size: clamp(0.85rem, 1.15vw, 1rem);
+  line-height: 1.85;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+}
+
+.statement {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(1.6rem, 3.6vw, 3.2rem);
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+.statement em {
+  font-style: normal;
+  color: var(--ink-dim);
+}
+
+.finale-title {
+  margin-top: 1.75rem;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(2.2rem, 5.5vw, 5rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+/* the CTA is unreachable until its act has genuinely arrived */
+.act--finale .cta { pointer-events: none; }
+.act--finale.is-live .cta { pointer-events: auto; }
+
+/* ------------------------------------------------ CTA */
+
+.cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding: 1.15rem 2.6rem;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid rgba(157, 184, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(10, 14, 26, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow: hidden;
+  transition: border-color 0.7s var(--ease-cinematic), box-shadow 0.7s var(--ease-cinematic);
+}
+.cta:hover {
+  border-color: rgba(157, 184, 255, 0.8);
+  box-shadow: 0 0 3.5rem rgba(120, 152, 255, 0.22), inset 0 0 1.5rem rgba(120, 152, 255, 0.08);
+}
+.cta__ring {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 180% at 50% 130%, rgba(120, 152, 255, 0.28), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.7s var(--ease-cinematic);
+}
+.cta:hover .cta__ring { opacity: 1; }
+.cta__arrow {
+  display: inline-block;
+  transition: transform 0.7s var(--ease-cinematic);
+}
+.cta:hover .cta__arrow { transform: translateX(0.4rem); }
+
+/* ------------------------------------------------ scroll hint */
+
+.scroll-hint {
+  position: absolute;
+  bottom: clamp(1.5rem, 4vh, 3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  transition: opacity 0.8s var(--ease-cinematic);
+}
+.scroll-hint__line {
+  position: relative;
+  width: 1px;
+  height: 3.25rem;
+  background: var(--ink-faint);
+  overflow: hidden;
+}
+.scroll-hint__pulse {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 40%;
+  background: linear-gradient(to bottom, transparent, var(--accent));
+  animation: hint-pulse 2.6s var(--ease-cinematic) infinite;
+}
+@keyframes hint-pulse {
+  0%   { transform: translateY(-110%); }
+  60%, 100% { transform: translateY(280%); }
+}
+
+/* ------------------------------------------------ entrance choreography */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(1.6rem);
+  transition:
+    opacity 1.4s var(--ease-cinematic),
+    transform 1.4s var(--ease-cinematic);
+}
+body.ready .reveal {
+  opacity: 1;
+  transform: translateY(0);
+}
+body.ready .reveal[data-delay="0"] { transition-delay: 0.30s; }
+body.ready .reveal[data-delay="1"] { transition-delay: 0.42s; }
+body.ready .reveal[data-delay="2"] { transition-delay: 0.54s; }
+body.ready .reveal[data-delay="3"] { transition-delay: 0.75s; }
+body.ready .reveal[data-delay="4"] { transition-delay: 0.90s; }
+body.ready .reveal[data-delay="5"] { transition-delay: 1.05s; }
+body.ready .reveal[data-delay="6"] { transition-delay: 1.35s; }
+body.ready .reveal[data-delay="7"] { transition-delay: 1.85s; }
+
+/* ------------------------------------------------ veil */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  transition: opacity 1.6s var(--ease-cinematic), visibility 0s linear 1.6s;
+}
+.veil__mark {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  color: var(--ink-dim);
+  animation: veil-breathe 2.2s ease-in-out infinite;
+}
+@keyframes veil-breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+body.ready .veil { opacity: 0; visibility: hidden; }
+
+/* ------------------------------------------------ responsive */
+
+@media (max-width: 720px) {
+  .rail--right, .chrome__meta { display: none; }
+  .subtext br { display: none; }
+  .scroll-track section { height: 115vh; }
+}
+
+/* ------------------------------------------------ reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { transition-duration: 0.01s; }
+  .scroll-hint__pulse, .veil__mark { animation: none; }
+}

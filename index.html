@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AETHER — Digital Atelier</title>
+  <meta name="description" content="AETHER is a digital atelier crafting cinematic web experiences for brands that operate above the ordinary." />
+  <meta name="theme-color" content="#04060c" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%239db8ff' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23eef2f8'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&family=Inter:wght@300;400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+
+  <!--
+    LAYER 0 — source video.
+    Hidden while WebGL is active (it feeds the texture); revealed as a
+    plain cover-fit background only if WebGL is unavailable.
+  -->
+  <video
+    id="source-video"
+    class="source-video"
+    src="assets/video/cosmos.mp4"
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="auto"
+    crossorigin="anonymous"
+    aria-hidden="true"
+  ></video>
+
+  <!-- LAYER 1 — WebGL stage -->
+  <canvas id="stage" class="stage" aria-hidden="true"></canvas>
+
+  <!-- LAYER 2 — atmosphere (pure CSS: vignette frame, top/bottom fades) -->
+  <div class="atmosphere" aria-hidden="true"></div>
+
+  <!-- LAYER 3 — interface overlay -->
+  <div class="ui" id="ui">
+
+    <!-- persistent chrome -->
+    <header class="chrome chrome--top">
+      <a class="wordmark reveal" href="#" data-delay="0">
+        AETHER<span class="wordmark__dot">.</span>
+      </a>
+      <div class="chrome__meta reveal" data-delay="1">
+        <span class="micro">DIGITAL&nbsp;ATELIER</span>
+        <span class="micro micro--dim">EST&nbsp;MMXXVI</span>
+      </div>
+      <button class="menu reveal" data-delay="2" aria-label="Menu">
+        <span></span><span></span>
+      </button>
+    </header>
+
+    <!-- left rail : stage index + progress line -->
+    <aside class="rail" aria-hidden="true">
+      <span class="micro rail__stage" id="stage-label">01&nbsp;/&nbsp;SIGNAL</span>
+      <div class="rail__track"><div class="rail__fill" id="rail-fill"></div></div>
+      <span class="micro rail__pct" id="rail-pct">000</span>
+    </aside>
+
+    <!-- right rail : coordinates, purely atmospheric -->
+    <aside class="rail rail--right" aria-hidden="true">
+      <span class="micro micro--dim">51.5072°&nbsp;N</span>
+      <span class="micro micro--dim">0.1276°&nbsp;W</span>
+    </aside>
+
+    <!-- ACT I — headline (0% → 25%) -->
+    <section class="act act--headline" id="act-headline">
+      <p class="overline reveal" data-delay="3"><span class="overline__line"></span>ELITE&nbsp;WEB&nbsp;DESIGN</p>
+      <h1 class="headline">
+        <span class="headline__row reveal" data-delay="4">Design beyond</span>
+        <span class="headline__row headline__row--accent reveal" data-delay="5">gravity.</span>
+      </h1>
+      <p class="subtext reveal" data-delay="6">
+        An atelier crafting cinematic web experiences<br />
+        for brands that operate above the ordinary.
+      </p>
+    </section>
+
+    <!-- ACT II — immersion statement (40% → 65%) -->
+    <section class="act act--statement" id="act-statement" aria-hidden="true">
+      <p class="statement">
+        Every pixel, engineered.<br />
+        <em>Every motion, intentional.</em>
+      </p>
+    </section>
+
+    <!-- ACT III — clarity + CTA (75% → 100%) -->
+    <section class="act act--finale" id="act-finale">
+      <p class="overline"><span class="overline__line"></span>LIMITED&nbsp;ENGAGEMENTS&nbsp;—&nbsp;2026</p>
+      <h2 class="finale-title">Your brand,<br />in orbit.</h2>
+      <a class="cta" href="#contact" id="cta">
+        <span class="cta__ring" aria-hidden="true"></span>
+        <span class="cta__label">Begin the ascent</span>
+        <span class="cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <!-- scroll indicator -->
+    <div class="scroll-hint reveal" data-delay="7" id="scroll-hint" aria-hidden="true">
+      <span class="micro micro--dim">SCROLL</span>
+      <span class="scroll-hint__line"><span class="scroll-hint__pulse"></span></span>
+    </div>
+  </div>
+
+  <!-- LAYER 4 — loading veil, lifts when the film is ready -->
+  <div class="veil" id="veil" aria-hidden="true">
+    <span class="veil__mark">AETHER<span class="wordmark__dot">.</span></span>
+  </div>
+
+  <!--
+    Scroll track — invisible structure that gives the page its 500vh of
+    travel. The stage itself never moves; scroll only drives the timeline.
+  -->
+  <div class="scroll-track" aria-hidden="true">
+    <section data-act="signal"></section>
+    <section data-act="immersion"></section>
+    <section data-act="depth"></section>
+    <section data-act="clarity" id="contact"></section>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
